@@ -2,25 +2,21 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type For
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DOCUMENT_TYPES, EXPIRY_RULES, diffDays, formatDisplayDate, isISODate, type DocumentType, type ISODate } from '@renewly/core';
-import { api, ApiError, type ScanResult } from '../lib/api.ts';
+import { api } from '../lib/api.ts';
+import { SCAN_MAX_BYTES, SCAN_TYPES, scanInBrowser, type ScanOutcome } from '../lib/ocr.ts';
 import { useSession } from '../lib/session.tsx';
 import { IconBack, IconCheck, IconLock, IconUpload } from '../components/Icons.tsx';
 
-const ACCEPT = 'image/jpeg,image/png,image/heic,image/heif,application/pdf';
-const MAX_BYTES = 4 * 1024 * 1024;
+const ACCEPT = SCAN_TYPES.join(',');
 const ease = [0.2, 0.8, 0.2, 1] as const;
 
 type Step = 'pick' | 'scanning' | 'confirm' | 'saved';
 
-function ScanningPreview({ previewUrl, isPdf }: { previewUrl: string | null; isPdf: boolean }) {
+function ScanningPreview({ previewUrl }: { previewUrl: string | null }) {
   const reduce = useReducedMotion();
   return (
     <div className="scan-frame" aria-hidden="true">
-      {previewUrl && !isPdf ? (
-        <img src={previewUrl} alt="" />
-      ) : (
-        <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'var(--muted)', fontSize: 14 }}>PDF document</div>
-      )}
+      {previewUrl && <img src={previewUrl} alt="" />}
       {!reduce && (
         <>
           <motion.div className="scan-veil" initial={{ height: '0%' }} animate={{ height: ['0%', '100%', '0%'] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
@@ -37,9 +33,10 @@ export function AddDocument() {
   const [params] = useSearchParams();
   const manual = params.get('mode') === 'manual';
   const [step, setStep] = useState<Step>(manual ? 'confirm' : 'pick');
-  const [file, setFile] = useState<File | null>(null);
+  const [, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [scan, setScan] = useState<ScanResult | null>(null);
+  const [scan, setScan] = useState<ScanOutcome | null>(null);
+  const [progress, setProgress] = useState(0);
   const [scanError, setScanError] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -62,25 +59,31 @@ export function AddDocument() {
 
   const startScan = async (f: File) => {
     setScanError(null);
-    if (!ACCEPT.split(',').includes(f.type)) {
-      setScanError('Use a JPG, PNG, HEIC or PDF file.');
+    if (!SCAN_TYPES.includes(f.type)) {
+      setScanError(
+        f.type === 'application/pdf'
+          ? "PDFs can't be read in the browser. Take a photo or screenshot of the page instead, or type the date."
+          : 'Use a JPG, PNG or WebP photo. (On iPhone, choosing from Photos gives a JPG automatically.)',
+      );
       return;
     }
-    if (f.size > MAX_BYTES) {
-      setScanError('That file is larger than 4 MB. Try a smaller photo.');
+    if (f.size > SCAN_MAX_BYTES) {
+      setScanError('That photo is larger than 15 MB. Try a smaller one.');
       return;
     }
+    setProgress(0);
     setFile(f);
     setPreviewUrl(URL.createObjectURL(f));
     setStep('scanning');
     try {
       // Keep the scan animation on screen for at least a moment so the step change isn't jarring.
-      const [result] = await Promise.all([api.scan(f), new Promise((r) => setTimeout(r, 1200))]);
+      const [result] = await Promise.all([scanInBrowser(f, setProgress), new Promise((r) => setTimeout(r, 1200))]);
       setScan(result);
       if (result.suggestion) setExpiresOn(result.suggestion.date);
       setStep('confirm');
     } catch (e) {
-      setScanError(e instanceof ApiError ? e.message : 'Scanning failed. You can type the date instead.');
+      console.error('In-browser OCR failed', e);
+      setScanError("We couldn't read that photo. Try a sharper, well-lit photo, or type the date.");
       setStep('confirm');
     }
   };
@@ -155,12 +158,12 @@ export function AddDocument() {
               <IconUpload size={28} style={{ color: 'var(--teal)' }} />
               <p style={{ margin: '12px 0 4px', fontWeight: 500 }}>Drop a photo or PDF here</p>
               <p className="hint" style={{ margin: '0 0 16px' }}>
-                JPG, PNG, HEIC or PDF · up to 4 MB · first two pages are read
+                JPG, PNG or WebP photo · read right here on your device
               </p>
               <button type="button" className="btn btn-primary" onClick={() => inputRef.current?.click()}>
-                Choose a file or take a photo
+                Choose a photo or take one
               </button>
-              <input ref={inputRef} type="file" accept={ACCEPT} onChange={onFile} className="sr-only" aria-label="Document photo or PDF" />
+              <input ref={inputRef} type="file" accept={ACCEPT} onChange={onFile} className="sr-only" aria-label="Document photo" />
             </div>
             {scanError && (
               <p role="alert" className="error-text">
@@ -170,7 +173,7 @@ export function AddDocument() {
             <div className="banner">
               <IconLock size={18} style={{ color: 'var(--teal)', flex: 'none', marginTop: 1 }} />
               <span>
-                <strong style={{ fontWeight: 600 }}>Your file is not stored.</strong> It's read once to find the dates, then discarded.
+                <strong style={{ fontWeight: 600 }}>Your photo never leaves your device.</strong> It's read here in your browser; only the details you confirm are saved.
               </span>
             </div>
             <p style={{ margin: 0, fontSize: 14 }}>
@@ -183,9 +186,12 @@ export function AddDocument() {
           <motion.section key="scanning" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease }} style={{ display: 'grid', gap: 16, maxWidth: 560 }} aria-live="polite">
             <h1 className="page-title">Reading your document…</h1>
             <div className="card" style={{ padding: 20 }}>
-              <ScanningPreview previewUrl={previewUrl} isPdf={file?.type === 'application/pdf'} />
+              <ScanningPreview previewUrl={previewUrl} />
+              <div aria-hidden="true" style={{ marginTop: 14, height: 4, borderRadius: 2, background: 'var(--ground-2)', overflow: 'hidden' }}>
+                <motion.div animate={{ width: `${Math.round(progress * 100)}%` }} transition={{ ease: 'easeOut', duration: 0.3 }} style={{ height: '100%', background: 'var(--teal)' }} />
+              </div>
             </div>
-            <p className="hint">Looking for the expiry date. This usually takes a few seconds.</p>
+            <p className="hint">{progress > 0 ? `Reading text… ${Math.round(progress * 100)}%` : 'Preparing the scanner. The first scan takes a little longer while it loads.'}</p>
           </motion.section>
         )}
 
@@ -202,14 +208,13 @@ export function AddDocument() {
               </p>
             </div>
             {scanError && <div className="banner banner-warn">{scanError}</div>}
-            {scan?.provider === 'dev' && (
-              <div className="banner banner-warn">Development mode: real OCR isn't connected on this server, so the scan returned a sample date. Change it to the real one.</div>
-            )}
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
               {previewUrl && (
                 <section className="card" style={{ flex: '1 1 340px', padding: 20 }} aria-label="Your document">
-                  <div className="scan-frame">{file?.type === 'application/pdf' ? <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'var(--muted)' }}>PDF document</div> : <img src={previewUrl} alt="The document you uploaded" />}</div>
+                  <div className="scan-frame">
+                    <img src={previewUrl} alt="The document you scanned" />
+                  </div>
                   {scan?.suggestion && (
                     <p className="hint" style={{ margin: '12px 0 0' }}>
                       Found: <span className="mono">“{scan.suggestion.raw}”</span>
@@ -217,7 +222,7 @@ export function AddDocument() {
                   )}
                   <div className="banner" style={{ marginTop: 14 }}>
                     <IconLock size={18} style={{ color: 'var(--teal)', flex: 'none', marginTop: 1 }} />
-                    <span>This preview is on your device only. The server didn't keep the file.</span>
+                    <span>This photo stays on your device. It was never uploaded.</span>
                   </div>
                 </section>
               )}

@@ -8,9 +8,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "predev": "node scripts/copy-ocr-assets.mjs",
+    "prebuild": "node scripts/copy-ocr-assets.mjs"
   },
   "devDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
     "@types/react": "^19.3.3",
@@ -22,10 +25,11 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@renewly/core": "*",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3",
-    "@renewly/core": "*"
+    "tesseract.js": "^7.0.0"
   }
 }

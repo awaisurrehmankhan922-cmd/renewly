@@ -166,7 +166,7 @@ export function Landing() {
           </Reveal>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 32, marginTop: 40 }}>
             {[
-              ['01', 'Scan', 'Upload a photo or PDF of a visa, Emirates ID, passport, trade licence or tenancy contract.'],
+              ['01', 'Scan', 'Take a photo of a visa, Emirates ID, passport, trade licence or tenancy contract. It is read on your device.'],
               ['02', 'Confirm', 'We fill in the expiry date for you. You check it in two seconds, because a reminder is only as good as its date.'],
               ['03', 'Stay ahead', 'Your dashboard shows what is due in the next 90 days, with reminders at 90, 30 and 7 days and on the day itself.'],
             ].map(([n, t, d], i) => (
@@ -191,7 +191,7 @@ export function Landing() {
           </Reveal>
         </div>
         <ul style={{ flex: '1 1 440px', listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 18, fontSize: 16, color: 'var(--ink-2)' }}>
-          {['The image is deleted as soon as the dates are read.', 'Document numbers are stored masked. Only the last four characters are kept.', 'Each company sees only its own records.'].map((t, i) => (
+          {['Your photo is read in your browser and never uploaded.', 'Document numbers are stored masked. Only the last four characters are kept.', 'Each company sees only its own records.'].map((t, i) => (
             <Reveal key={t} delay={i * 0.08}>
               <li style={{ display: 'flex', gap: 14 }}>
                 <IconCheck size={22} style={{ color: 'var(--teal)', flex: 'none' }} />

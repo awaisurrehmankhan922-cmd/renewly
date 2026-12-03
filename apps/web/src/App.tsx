@@ -28,7 +28,7 @@ export function App() {
     // "user" = follow the device's Reduce Motion setting for every animation.
     <MotionConfig reducedMotion="user">
       <SessionProvider>
-        <BrowserRouter>
+        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />

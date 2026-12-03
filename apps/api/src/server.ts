@@ -22,7 +22,7 @@ const ocr: OcrProvider =
 const mailer: Mailer | null =
   process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD ? new SmtpMailer(process.env.GMAIL_USER, process.env.GMAIL_APP_PASSWORD) : null;
 
-if (ocr.name === 'dev') console.warn('No Azure key set: scans use the development OCR stub, not real OCR.');
+if (ocr.name === 'dev') console.log('Note: the optional server-side /api/scan route uses a stub (no Azure key). The website scans in the browser, so this does not affect it.');
 if (!mailer) console.warn('Email is not set up: reminders are shown in the app only.');
 
 const app = createApp({ db, mailer, ocr, config, today: () => todayIn() });

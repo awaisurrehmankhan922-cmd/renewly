@@ -45,7 +45,7 @@ const app = createApp({
 const port = Number(process.env.PORT ?? 8787);
 const server = serve({ fetch: app.fetch, port }, () => {
   console.log(`Renewly API (local database in apps/api/.data) on http://localhost:${port}/api/health`);
-  if (ocr.name === 'dev') console.log('Scans use the development OCR stub (no Azure key set).');
+  // The website scans photos in the browser; the optional server-side /api/scan route needs an Azure key.
 });
 
 // Close the database cleanly on Ctrl + C so nothing is left half-written.
