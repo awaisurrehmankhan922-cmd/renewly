@@ -2,7 +2,7 @@
 
 Track every UAE residence visa, Emirates ID, passport, trade licence and tenancy contract in one place. Scan a document, confirm the expiry date, and the right people get reminders at 90, 30 and 7 days before it expires, and on the day itself.
 
-> Status: in active development. The core rules engine (below) is built and tested; the web app and API are next.
+> Status: in active development. The rules engine and the REST API are built and tested; the web app is next.
 
 ## Why
 
@@ -19,10 +19,17 @@ Missed renewals in the UAE are costly. A residence visa that expires starts a gr
 ## Project structure
 
 ```
-packages/core   Rules engine: dates, statuses, grace periods, reminder planning, OCR date extraction (fully tested)
-apps/api        REST API (coming next)
+packages/core   Rules engine: dates, statuses, grace periods, reminder planning, OCR date extraction
+apps/api        REST API (Hono + PostgreSQL/Drizzle): auth, documents, scanning, sample company, reminder runner
 apps/web        React web app (coming next)
 ```
+
+## API highlights
+
+- **Tenant isolation is tested:** every query is scoped to the signed-in company, and a test proves one company gets `404` for another company's documents.
+- **Reminders are idempotent:** each reminder is "claimed" with a unique database key before the email is sent, so overlapping runs can't double-send; a failed email releases the claim and is retried.
+- **OCR stays inside the free tier:** scans are counted per company per day and across the month (default 450, under Azure's 500 free pages), and uploads over 4 MB are refused.
+- **Integration tests use a real PostgreSQL engine** in memory ([PGlite](https://pglite.dev)), so CI needs no database server.
 
 ## Run the tests
 
