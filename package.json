@@ -1,0 +1,12 @@
+{
+  "name": "renewly",
+  "private": true,
+  "description": "Track UAE visa, Emirates ID, licence and tenancy expiry dates, with OCR scanning and reminders.",
+  "license": "MIT",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

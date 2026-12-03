@@ -1,0 +1,36 @@
+# Renewly
+
+Track every UAE residence visa, Emirates ID, passport, trade licence and tenancy contract in one place. Scan a document, confirm the expiry date, and the right people get reminders at 90, 30 and 7 days before it expires, and on the day itself.
+
+> Status: in active development. The core rules engine (below) is built and tested; the web app and API are next.
+
+## Why
+
+Missed renewals in the UAE are costly. A residence visa that expires starts a grace period (30 days for most permits, longer for some categories), after which overstay fines of AED 50 per day apply. Small businesses often track dozens of these dates in spreadsheets.
+
+## Design decisions
+
+- **Dates are calendar days, not timestamps.** Expiry dates are stored as `YYYY-MM-DD` and "today" is computed in the `Asia/Dubai` timezone, which avoids the classic off-by-one bug when a server runs in UTC.
+- **OCR suggests, the user confirms.** The scanner proposes an expiry date with a confidence score; nothing is scheduled until a person confirms it.
+- **No made-up numbers.** Fines are only shown where an official source states them. For trade licences and tenancy contracts, rules differ by authority, so the app says so instead of guessing.
+- **Reminders can't spam.** If the scheduler misses a few days, only the most recent overdue reminder is sent, and each reminder is logged so it never repeats.
+- **Privacy by default.** Document images are deleted after reading; document numbers are stored masked (last 4 characters only).
+
+## Project structure
+
+```
+packages/core   Rules engine: dates, statuses, grace periods, reminder planning, OCR date extraction (fully tested)
+apps/api        REST API (coming next)
+apps/web        React web app (coming next)
+```
+
+## Run the tests
+
+```bash
+npm install
+npm test
+```
+
+## License
+
+MIT
