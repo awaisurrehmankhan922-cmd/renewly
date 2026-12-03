@@ -2,7 +2,7 @@
 
 Track every UAE residence visa, Emirates ID, passport, trade licence and tenancy contract in one place. Scan a document, confirm the expiry date, and the right people get reminders at 90, 30 and 7 days before it expires, and on the day itself.
 
-> Status: in active development. The rules engine and the REST API are built and tested; the web app is next.
+> Status: in active development. The rules engine, REST API and web app work end to end; cloud deployment (AWS + Azure) is next.
 
 ## Why
 
@@ -21,7 +21,7 @@ Missed renewals in the UAE are costly. A residence visa that expires starts a gr
 ```
 packages/core   Rules engine: dates, statuses, grace periods, reminder planning, OCR date extraction
 apps/api        REST API (Hono + PostgreSQL/Drizzle): auth, documents, scanning, sample company, reminder runner
-apps/web        React web app (coming next)
+apps/web        React web app (Vite, React Router, Motion): landing page, dashboard, scan & confirm, document detail
 ```
 
 ## API highlights
@@ -30,6 +30,23 @@ apps/web        React web app (coming next)
 - **Reminders are idempotent:** each reminder is "claimed" with a unique database key before the email is sent, so overlapping runs can't double-send; a failed email releases the claim and is retried.
 - **OCR stays inside the free tier:** scans are counted per company per day and across the month (default 450, under Azure's 500 free pages), and uploads over 4 MB are refused.
 - **Integration tests use a real PostgreSQL engine** in memory ([PGlite](https://pglite.dev)), so CI needs no database server.
+
+## Run it on your computer
+
+No database account needed: the local mode uses an embedded PostgreSQL stored in `apps/api/.data`.
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173 and click **Try the sample company**. Without an Azure key, scanning uses a clearly labelled development stub instead of real OCR.
+
+## Web app highlights
+
+- **Responsive:** sidebar on desktop, bottom tab bar on phones; tables turn into cards on narrow screens. Checked in a real browser at 375, 768 and 1440 px with no horizontal scrolling.
+- **Motion with purpose:** a 3D document stack that follows the pointer, a scanning sweep while OCR runs, counting tiles, a drawn check mark on save. All of it switches off when the device's *Reduce motion* setting is on.
+- **Accessible:** real buttons, links and labels, visible focus rings, 44 px touch targets, colour contrast of at least 4.5:1 for text.
 
 ## Run the tests
 
