@@ -7,7 +7,7 @@ import { todayIn } from '@renewly/core';
 import { createApp } from './app.ts';
 import { createPgDb, migrate } from './db/client.ts';
 import { loadConfig } from './config.ts';
-import { MemoryMailer, SmtpMailer, type Mailer } from './services/mailer.ts';
+import { SmtpMailer, type Mailer } from './services/mailer.ts';
 import { AzureOcrProvider, DevOcrProvider, type OcrProvider } from './services/ocr.ts';
 
 const config = loadConfig();
@@ -19,11 +19,11 @@ const ocr: OcrProvider =
   process.env.AZURE_DI_ENDPOINT && process.env.AZURE_DI_KEY
     ? new AzureOcrProvider(process.env.AZURE_DI_ENDPOINT, process.env.AZURE_DI_KEY)
     : new DevOcrProvider();
-const mailer: Mailer =
-  process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD ? new SmtpMailer(process.env.GMAIL_USER, process.env.GMAIL_APP_PASSWORD) : new MemoryMailer();
+const mailer: Mailer | null =
+  process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD ? new SmtpMailer(process.env.GMAIL_USER, process.env.GMAIL_APP_PASSWORD) : null;
 
 if (ocr.name === 'dev') console.warn('No Azure key set: scans use the development OCR stub, not real OCR.');
-if (mailer instanceof MemoryMailer) console.warn('No Gmail settings: reminder emails are not actually sent.');
+if (!mailer) console.warn('Email is not set up: reminders are shown in the app only.');
 
 const app = createApp({ db, mailer, ocr, config, today: () => todayIn() });
 const port = Number(process.env.PORT ?? 8787);

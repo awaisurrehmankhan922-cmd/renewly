@@ -118,7 +118,7 @@ export function AddDocument() {
         graceDays: rule.graceDayOptions.length ? (graceDays ?? rule.defaultGraceDays) : null,
         ...(documentNumber.trim() ? { documentNumber: documentNumber.trim() } : {}),
         source: scan ? 'scan' : 'manual',
-        recipients: recipient.trim() ? [recipient.trim()] : [],
+        recipients: me?.features.email && recipient.trim() ? [recipient.trim()] : [],
       });
       setSavedId(document.id);
       setStep('saved');
@@ -303,11 +303,13 @@ export function AddDocument() {
                   <span className="hint">Stored masked. Only the last 4 characters are kept.</span>
                 </div>
 
+                {me?.features.email && (
                 <div className="field">
                   <label htmlFor="recipient">Send reminders to</label>
                   <input id="recipient" type="email" className="input" value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="name@company.com" />
                   <span className="hint">{me?.company.isDemo ? 'In the sample company, reminders are recorded but not emailed.' : 'You can add more people later.'}</span>
                 </div>
+                )}
 
                 {saveError && (
                   <p role="alert" className="error-text" style={{ margin: 0 }}>

@@ -1,8 +1,11 @@
-// Starts the local API and the web app together; Ctrl + C stops both cleanly.
+// Starts the API and the web app together; Ctrl + C stops both cleanly.
 import { spawn } from 'node:child_process';
 
+// `npm run dev` uses the built-in local database; `npm run dev:neon` uses DATABASE_URL from apps/api/.env.
+const apiScript = process.argv.includes('--neon') ? 'dev' : 'dev:local';
+
 const procs = [
-  ['api', ['run', 'dev:local', '-w', '@renewly/api']],
+  ['api', ['run', apiScript, '-w', '@renewly/api']],
   ['web', ['run', 'dev', '-w', '@renewly/web']],
 ].map(([name, args]) => {
   const child = spawn('npm', args, { stdio: 'inherit', detached: process.platform !== 'win32' });

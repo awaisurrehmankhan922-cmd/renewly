@@ -7,7 +7,8 @@
     "dev": "tsx watch --env-file=.env src/server.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p .",
-    "dev:local": "tsx watch src/dev-local.ts"
+    "dev:local": "tsx watch src/dev-local.ts",
+    "test-email": "tsx --env-file=.env src/send-test-email.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",

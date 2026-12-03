@@ -41,7 +41,8 @@ export interface AppConfig {
 
 export interface AppDeps {
   db: Db;
-  mailer: Mailer;
+  /** null when email is not configured: reminders are then shown in the app only. */
+  mailer: Mailer | null;
   ocr: OcrProvider;
   config: AppConfig;
   /** Today's date in the UAE. Injected so tests can control time. */
@@ -252,6 +253,7 @@ export function createApp(deps: AppDeps) {
       user: { name: row.name, email: row.isDemo ? null : row.email },
       company: { name: row.companyName, isDemo: row.isDemo, demoExpiresAt: row.demoExpiresAt },
       today: deps.today(),
+      features: { email: deps.mailer !== null, realOcr: deps.ocr.name !== 'dev' },
     });
   });
 

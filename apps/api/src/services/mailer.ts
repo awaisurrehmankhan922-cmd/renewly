@@ -23,7 +23,8 @@ export class SmtpMailer implements Mailer {
       host: 'smtp.gmail.com',
       port: 465,
       secure: true,
-      auth: { user, pass: appPassword },
+      // Google shows app passwords in groups of four with spaces; the spaces aren't part of it.
+      auth: { user, pass: appPassword.replace(/\s+/g, '') },
     });
   }
   async send(email: Email): Promise<void> {

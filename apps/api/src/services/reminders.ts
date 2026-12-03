@@ -20,6 +20,8 @@ export interface RunSummary {
   demo: number;
   skipped: number;
   failed: number;
+  /** Reminders that came due while email is not configured. */
+  notEmailed: number;
 }
 
 function escapeHtml(s: string): string {
@@ -52,8 +54,8 @@ export function buildReminderEmail(doc: { type: string; holderName: string; expi
  * the reminder_log unique key means each reminder is claimed exactly once,
  * even if two runs overlap.
  */
-export async function runReminders(db: Db, mailer: Mailer, today: ISODate, appUrl: string): Promise<RunSummary> {
-  const summary: RunSummary = { checked: 0, sent: 0, demo: 0, skipped: 0, failed: 0 };
+export async function runReminders(db: Db, mailer: Mailer | null, today: ISODate, appUrl: string): Promise<RunSummary> {
+  const summary: RunSummary = { checked: 0, sent: 0, demo: 0, skipped: 0, failed: 0, notEmailed: 0 };
   // Only documents within the reminder window (up to 365 days ahead, and up to the expiry day itself).
   const rows = await db
     .select({ doc: documents, isDemo: companies.isDemo })
@@ -77,7 +79,8 @@ export async function runReminders(db: Db, mailer: Mailer, today: ISODate, appUr
 
     for (const item of plan) {
       if (item.state !== 'due' && item.state !== 'skipped') continue;
-      const status = item.state === 'skipped' ? 'skipped' : isDemo ? 'demo' : doc.recipients.length === 0 ? 'no_recipients' : 'sent';
+      const status =
+        item.state === 'skipped' ? 'skipped' : isDemo ? 'demo' : mailer === null ? 'not_emailed' : doc.recipients.length === 0 ? 'no_recipients' : 'sent';
       // Claim the reminder first; if another run already claimed it, the insert does nothing.
       const claimed = await db
         .insert(reminderLog)
@@ -94,6 +97,12 @@ export async function runReminders(db: Db, mailer: Mailer, today: ISODate, appUr
         // Sample companies use example addresses, so nothing is emailed for them.
         summary.demo++;
         await db.insert(documentEvents).values({ documentId: doc.id, kind: 'reminder_sent', detail: `${item.offsetDays}-day reminder (sample, not emailed)` });
+        continue;
+      }
+      if (status === 'not_emailed' || mailer === null) {
+        // Email isn't set up on this server: record the reminder honestly instead of claiming it was sent.
+        summary.notEmailed++;
+        await db.insert(documentEvents).values({ documentId: doc.id, kind: 'reminder_due', detail: `${item.offsetDays === 0 ? 'Expiry-day' : `${item.offsetDays}-day`} reminder is due (shown in the app; email not set up)` });
         continue;
       }
       if (status === 'no_recipients') {

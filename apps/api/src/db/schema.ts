@@ -48,7 +48,7 @@ export const reminderLog = pgTable(
     documentId: uuid('document_id').notNull().references(() => documents.id, { onDelete: 'cascade' }),
     expiresOn: date('expires_on', { mode: 'string' }).notNull(),
     offsetDays: integer('offset_days').notNull(),
-    status: text('status').notNull(), // 'sent' | 'skipped' | 'demo' | 'no_recipients'
+    status: text('status').notNull(), // 'sent' | 'skipped' | 'demo' | 'no_recipients' | 'not_emailed'
     recipientCount: integer('recipient_count').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -58,7 +58,7 @@ export const reminderLog = pgTable(
 export const documentEvents = pgTable('document_events', {
   id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
   documentId: uuid('document_id').notNull().references(() => documents.id, { onDelete: 'cascade' }),
-  kind: text('kind').notNull(), // 'added' | 'scanned' | 'edited' | 'renewed' | 'reminder_sent' | 'reminder_missed'
+  kind: text('kind').notNull(), // 'added' | 'scanned' | 'edited' | 'renewed' | 'reminder_sent' | 'reminder_missed' | 'reminder_due'
   detail: text('detail').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });

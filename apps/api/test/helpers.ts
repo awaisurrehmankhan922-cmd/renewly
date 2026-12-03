@@ -17,14 +17,14 @@ export const TEST_CONFIG: AppConfig = {
   scanMonthlyLimit: 450,
 };
 
-export async function setup(opts: { today?: string; ocr?: OcrProvider } = {}) {
+export async function setup(opts: { today?: string; ocr?: OcrProvider; noEmail?: boolean } = {}) {
   const pg = new PGlite();
   // PGlite and node-postgres share the same query builder; the cast only bridges driver types.
   const db = drizzle(pg, { schema }) as unknown as Db;
   await migrate(db);
   const mailer = new MemoryMailer();
   const clock = { today: parseISODate(opts.today ?? '2026-12-03') as ISODate };
-  const app = createApp({ db, mailer, ocr: opts.ocr ?? new DevOcrProvider(), config: TEST_CONFIG, today: () => clock.today });
+  const app = createApp({ db, mailer: opts.noEmail ? null : mailer, ocr: opts.ocr ?? new DevOcrProvider(), config: TEST_CONFIG, today: () => clock.today });
 
   async function call(method: string, path: string, init: { token?: string; json?: unknown; body?: BodyInit; headers?: Record<string, string> } = {}) {
     const headers: Record<string, string> = { ...(init.headers ?? {}) };

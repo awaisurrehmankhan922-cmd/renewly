@@ -1,6 +1,6 @@
 # Renewly
 
-Track every UAE residence visa, Emirates ID, passport, trade licence and tenancy contract in one place. Scan a document, confirm the expiry date, and the right people get reminders at 90, 30 and 7 days before it expires, and on the day itself.
+Track every UAE residence visa, Emirates ID, passport, trade licence and tenancy contract in one place. Scan a document, confirm the expiry date, and Renewly tracks it, with reminders at 90, 30 and 7 days before it expires and on the day itself.
 
 > Status: in active development. The rules engine, REST API and web app work end to end; cloud deployment (AWS + Azure) is next.
 
@@ -13,6 +13,7 @@ Missed renewals in the UAE are costly. A residence visa that expires starts a gr
 - **Dates are calendar days, not timestamps.** Expiry dates are stored as `YYYY-MM-DD` and "today" is computed in the `Asia/Dubai` timezone, which avoids the classic off-by-one bug when a server runs in UTC.
 - **OCR suggests, the user confirms.** The scanner proposes an expiry date with a confidence score; nothing is scheduled until a person confirms it.
 - **No made-up numbers.** Fines are only shown where an official source states them. For trade licences and tenancy contracts, rules differ by authority, so the app says so instead of guessing.
+- **Email is optional.** Without email settings, due reminders are shown on the dashboard and in each document's history, and are recorded as "due", never falsely as "sent". Add Gmail settings (`GMAIL_USER`, `GMAIL_APP_PASSWORD`) to turn on email delivery.
 - **Reminders can't spam.** If the scheduler misses a few days, only the most recent overdue reminder is sent, and each reminder is logged so it never repeats.
 - **Privacy by default.** Document images are deleted after reading; document numbers are stored masked (last 4 characters only).
 

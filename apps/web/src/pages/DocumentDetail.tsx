@@ -9,13 +9,13 @@ import { ErrorBox, Skeleton, StatusPill } from '../components/ui.tsx';
 
 const OFFSET_LABEL = (o: number) => (o === 0 ? 'On the expiry day' : `${o} days before`);
 
-function reminderNote(r: ReminderPlanItem): string {
+function reminderNote(r: ReminderPlanItem, email: boolean): string {
   const when = formatDisplayDate(r.sendOn);
   switch (r.state) {
     case 'sent':
-      return `Sent ${when}`;
+      return email ? `Sent ${when}` : `Came due ${when}`;
     case 'due':
-      return `Going out today`;
+      return email ? 'Going out today' : 'Due today';
     case 'scheduled':
       return `Scheduled ${when}`;
     case 'skipped':
@@ -81,7 +81,17 @@ export function DocumentDetail() {
       setActionError('Keep at least one reminder switched on.');
       return;
     }
-    void run(() => api.updateDocument(doc.id, { reminderOffsets: next }));
+    // Optimistic: flip the switch immediately, save in the background, undo if saving fails.
+    const previous = doc;
+    setDoc({ ...doc, reminderOffsets: next });
+    setActionError(null);
+    api
+      .updateDocument(doc.id, { reminderOffsets: next })
+      .then(() => load())
+      .catch((e: unknown) => {
+        setDoc(previous);
+        setActionError(e instanceof Error ? e.message : 'Could not save that change');
+      });
   };
   const addRecipient = (e: FormEvent) => {
     e.preventDefault();
@@ -108,6 +118,7 @@ export function DocumentDetail() {
     });
   };
 
+  const emailOn = me?.features.email ?? false;
   const allOffsets = [...new Set([90, 30, 7, 0, ...reminders.map((r) => r.offsetDays)])].sort((a, b) => b - a);
   const planByOffset = new Map(reminders.map((r) => [r.offsetDays, r]));
 
@@ -188,7 +199,11 @@ export function DocumentDetail() {
             Reminders
           </h2>
           <p style={{ margin: '6px 0 18px', fontSize: 14, color: 'var(--ink-2)' }}>
-            {me?.company.isDemo ? 'In the sample company, reminders are recorded but not emailed.' : 'We email these people before the expiry date.'}
+            {!emailOn
+              ? 'Reminders appear on your dashboard and in this history when they come due.'
+              : me?.company.isDemo
+                ? 'In the sample company, reminders are recorded but not emailed.'
+                : 'We email these people before the expiry date.'}
           </p>
           <div>
             {allOffsets.map((o, i) => {
@@ -198,14 +213,15 @@ export function DocumentDetail() {
                 <label key={o} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 56, borderTop: '1px solid var(--line-soft)', borderBottom: i === allOffsets.length - 1 ? '1px solid var(--line-soft)' : undefined, cursor: 'pointer' }}>
                   <span>
                     <span style={{ fontWeight: 500 }}>{OFFSET_LABEL(o)}</span>
-                    <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{on && plan ? reminderNote(plan) : 'Off'}</span>
+                    <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{on && plan ? reminderNote(plan, emailOn) : 'Off'}</span>
                   </span>
-                  <input type="checkbox" checked={on} disabled={busy} onChange={(e) => toggleOffset(o, e.target.checked)} style={{ width: 22, height: 22, accentColor: 'var(--teal)' }} />
+                  <input type="checkbox" checked={on} onChange={(e) => toggleOffset(o, e.target.checked)} style={{ width: 22, height: 22, accentColor: 'var(--teal)' }} />
                 </label>
               );
             })}
           </div>
 
+          {emailOn && (
           <div style={{ marginTop: 20, display: 'grid', gap: 8 }}>
             <div className="label" style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink-2)' }}>
               Who gets them
@@ -231,6 +247,7 @@ export function DocumentDetail() {
               </button>
             </form>
           </div>
+          )}
         </section>
 
         <section aria-labelledby="hist" className="card" style={{ flex: '1 1 320px', padding: 24 }}>
@@ -241,7 +258,7 @@ export function DocumentDetail() {
             {history.map((h, i) => (
               <motion.li key={`${h.at}-${i}`} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} style={{ display: 'grid', gridTemplateColumns: '20px 1fr', gap: 12 }}>
                 <span
-                  style={{ width: 10, height: 10, borderRadius: 5, margin: '6px 5px 0', background: h.kind === 'reminder_missed' ? 'var(--red)' : h.kind === 'renewed' || h.kind === 'scanned' ? 'var(--teal)' : h.kind === 'reminder_sent' ? 'var(--amber-dot)' : '#C9C6BC' }}
+                  style={{ width: 10, height: 10, borderRadius: 5, margin: '6px 5px 0', background: h.kind === 'reminder_missed' ? 'var(--red)' : h.kind === 'renewed' || h.kind === 'scanned' ? 'var(--teal)' : h.kind === 'reminder_sent' || h.kind === 'reminder_due' ? 'var(--amber-dot)' : '#C9C6BC' }}
                 />
                 <div>
                   <div style={{ fontWeight: 500, fontSize: 14 }}>{h.detail}</div>

@@ -78,6 +78,7 @@ export interface Me {
   user: { name: string; email: string | null };
   company: { name: string; isDemo: boolean; demoExpiresAt: string | null };
   today: ISODate;
+  features: { email: boolean; realOcr: boolean };
 }
 
 export interface Dashboard {

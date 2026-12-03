@@ -67,6 +67,21 @@ describe('reminder runner', () => {
     expect(history[0].kind).toBe('reminder_missed');
   });
 
+  it('without email set up, records due reminders honestly instead of claiming they were sent', async () => {
+    ctx = await setup({ today: '2026-12-02', noEmail: true });
+    const token = await ctx.signup();
+    const id = (await ctx.call('POST', '/documents', { token, json: { type: 'passport', holderName: 'A', expiresOn: '2026-12-09', source: 'manual', recipients: ['a@acme.example'] } })).body.document.id;
+    const res = await runner(ctx);
+    expect(res.body.sent).toBe(0);
+    expect(res.body.notEmailed).toBe(1);
+    const detail = (await ctx.call('GET', `/documents/${id}`, { token })).body;
+    expect(detail.history[0].kind).toBe('reminder_due');
+    expect(detail.history[0].detail).toContain('email not set up');
+    expect((await ctx.call('GET', '/me', { token })).body.features.email).toBe(false);
+    // Still recorded once only.
+    expect((await runner(ctx)).body.notEmailed).toBe(0);
+  });
+
   it('never emails sample companies', async () => {
     ctx = await setup();
     await ctx.call('POST', '/demo');

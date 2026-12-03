@@ -13,7 +13,6 @@ import { todayIn } from '@renewly/core';
 import { createApp } from './app.ts';
 import { migrate, type Db } from './db/client.ts';
 import * as schema from './db/schema.ts';
-import { MemoryMailer } from './services/mailer.ts';
 import { AzureOcrProvider, DevOcrProvider, type OcrProvider } from './services/ocr.ts';
 
 const dataDir = new URL('../.data/', import.meta.url);
@@ -26,11 +25,10 @@ const ocr: OcrProvider =
   process.env.AZURE_DI_ENDPOINT && process.env.AZURE_DI_KEY
     ? new AzureOcrProvider(process.env.AZURE_DI_ENDPOINT, process.env.AZURE_DI_KEY)
     : new DevOcrProvider();
-const mailer = new MemoryMailer();
 
 const app = createApp({
   db,
-  mailer,
+  mailer: null,
   ocr,
   today: () => todayIn(),
   config: {

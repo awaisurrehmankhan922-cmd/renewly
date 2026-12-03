@@ -138,7 +138,7 @@ export function Landing() {
             <h1 style={{ margin: '16px 0 0', fontSize: 'clamp(40px, 6vw, 68px)', lineHeight: 1, letterSpacing: '-0.04em' }}>Every visa, licence and ID. Renewed on time.</h1>
           </motion.div>
           <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.12 }} style={{ margin: '22px 0 0', fontSize: 18, lineHeight: 1.55, color: 'var(--ink-2)', maxWidth: 520 }}>
-            Snap a photo of a document. Renewly reads the expiry date, you confirm it, and your team gets reminders at 90, 30 and 7 days, long before any grace period runs out.
+            Snap a photo of a document. Renewly reads the expiry date, you confirm it, and Renewly flags it at 90, 30 and 7 days before expiry, long before any grace period runs out.
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.22 }} style={{ display: 'flex', gap: 12, marginTop: 30, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-primary btn-lg" onClick={trySample} disabled={starting}>
@@ -168,7 +168,7 @@ export function Landing() {
             {[
               ['01', 'Scan', 'Upload a photo or PDF of a visa, Emirates ID, passport, trade licence or tenancy contract.'],
               ['02', 'Confirm', 'We fill in the expiry date for you. You check it in two seconds, because a reminder is only as good as its date.'],
-              ['03', 'Get reminded', 'Emails go to the right people at 90, 30 and 7 days, and on the day itself. You choose who.'],
+              ['03', 'Stay ahead', 'Your dashboard shows what is due in the next 90 days, with reminders at 90, 30 and 7 days and on the day itself.'],
             ].map(([n, t, d], i) => (
               <Reveal key={n} delay={i * 0.1}>
                 <div style={{ borderTop: '1px solid #3A3D42', paddingTop: 20 }}>
